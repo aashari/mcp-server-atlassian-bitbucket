@@ -4,9 +4,6 @@ import * as crypto from 'crypto';
 import { Logger } from './logger.util.js';
 import { PACKAGE_NAME } from './constants.util.js';
 
-// Create a contextualized logger for this file
-const responseLogger = Logger.forContext('utils/response.util.ts');
-
 /**
  * Get the project name from PACKAGE_NAME, stripping the scope prefix
  * e.g., "@aashari/mcp-server-atlassian-bitbucket" -> "mcp-server-atlassian-bitbucket"
@@ -27,12 +24,20 @@ function generateFilename(): string {
 }
 
 /**
- * Ensure the directory exists, creating it if necessary
+ * Make the directory private to this user: responses hold the account's own data.
+ * Throws when it is a link or belongs to somebody else, so nothing is written there.
  */
-function ensureDirectoryExists(dirPath: string): void {
-	if (!fs.existsSync(dirPath)) {
-		fs.mkdirSync(dirPath, { recursive: true });
-		responseLogger.debug(`Created directory: ${dirPath}`);
+function ensurePrivateDirectory(dirPath: string): void {
+	fs.mkdirSync(dirPath, { recursive: true, mode: 0o700 });
+	const found = fs.lstatSync(dirPath);
+	if (!found.isDirectory()) {
+		throw new Error(`Not a directory: ${dirPath}`);
+	}
+	if (process.getuid && found.uid !== process.getuid()) {
+		throw new Error(`Directory belongs to another user: ${dirPath}`);
+	}
+	if ((found.mode & 0o077) !== 0) {
+		fs.chmodSync(dirPath, 0o700);
 	}
 }
 
@@ -66,7 +71,7 @@ export function saveRawResponse(
 		const filename = generateFilename();
 		const filePath = path.join(dirPath, filename);
 
-		ensureDirectoryExists(dirPath);
+		ensurePrivateDirectory(dirPath);
 
 		// Build the content
 		const content = buildResponseContent(
@@ -79,7 +84,11 @@ export function saveRawResponse(
 		);
 
 		// Write to file
-		fs.writeFileSync(filePath, content, 'utf8');
+		fs.writeFileSync(filePath, content, {
+			encoding: 'utf8',
+			mode: 0o600,
+			flag: 'wx',
+		});
 		methodLogger.debug(`Saved raw response to: ${filePath}`);
 
 		return filePath;
