@@ -1,3 +1,10 @@
+## [3.1.1](https://github.com/aashari/mcp-server-atlassian-bitbucket/compare/v3.1.0...v3.1.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* keep saved response files readable by their owner only ([3dc346a](https://github.com/aashari/mcp-server-atlassian-bitbucket/commit/3dc346ab174702b3e2cc2b73cc57685b80c6c8ef))
+
 # [3.1.0](https://github.com/aashari/mcp-server-atlassian-bitbucket/compare/v3.0.0...v3.1.0) (2026-02-17)
 
 
